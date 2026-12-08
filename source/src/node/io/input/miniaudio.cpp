@@ -228,7 +228,8 @@ void AudioInputManager::open_device(AudioGraph *graph)
         config.capture.pDeviceID = &capture_devices[selected_device_index].id;
     }
 
-    rv = ma_device_init(&this->context, &config, &this->device);
+    config.pContext = &this->context;
+    rv = ma_device_init(&config, &this->device);
     if (rv != MA_SUCCESS)
     {
         ma_context_uninit(&this->context);

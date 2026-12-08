@@ -148,7 +148,8 @@ void AudioOut::init()
     // On Core Audio, let the application select a preferred sample rate.
     config.coreaudio.allowNominalSampleRateChange = 1;
 
-    rv = ma_device_init(&this->context, &config, &device);
+    config.pContext = &this->context;
+    rv = ma_device_init(&config, &device);
     if (rv != MA_SUCCESS)
     {
         throw audio_io_exception("miniaudio: Error initialising output device");
@@ -229,14 +230,18 @@ void AudioOut::init_context(ma_context *context, std::string backend_name)
 
         ma_device_backend_config backend_config = ma_device_backend_config_init(backend, NULL);
 
-        if (ma_context_init(&backend_config, 1, NULL, context) != MA_SUCCESS)
+        ma_context_config context_config = ma_context_config_init();
+        context_config.pBackends = &backend_config;
+        context_config.backendCount = 1;
+
+        if (ma_context_init(&context_config, context) != MA_SUCCESS)
         {
             throw audio_io_exception("miniaudio: Error initialising context");
         }
     }
     else
     {
-        if (ma_context_init(NULL, 0, NULL, context) != MA_SUCCESS)
+        if (ma_context_init(NULL, context) != MA_SUCCESS)
         {
             throw audio_io_exception("miniaudio: Error initialising context");
         }
