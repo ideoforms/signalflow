@@ -1,12 +1,14 @@
 # CHANGELOG
 
-## [v0.6.1](https://github.com/ideoforms/signalflow/tree/v0.6.1) (2026-10-20)
+## [v0.6.1](https://github.com/ideoforms/signalflow/tree/v0.6.1) (2026-12-08)
 
 - Added support for implementing Node subclasses in Python
 - Added node classes: `BufferLookup`, `Gain`, `PerlinNoise`
 - Fixed bugs in `Index`, `SegmentPlayer`, `FFTConvolve`, `Squiz`
 - Modernised project config and dependencies, with support for `--group test`
 - `signalflow_midi`: Add support for bidirectional devices such as Midi Fighter Twister, which support setting their displayed CC levels
+- Increased maximum channel count to support audio devices with up to 1024 output channels
+- Fixed memory leaks in `BinauralPanner` and `FFTConvolve`
 
 ## [v0.6.0](https://github.com/ideoforms/signalflow/tree/v0.6.0) (2026-10-10)
 

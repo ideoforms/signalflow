@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "signalflow"
-version = "0.6.0"
+version = "0.6.1"
 description = "SignalFlow is a sound synthesis library designed for clear and concise expression of sonic ideas"
 readme = "README.md"
 authors = [{ name = "Daniel Jones", email = "dan@erase.net" }]
