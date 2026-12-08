@@ -38,8 +38,18 @@ FFTConvolve::~FFTConvolve()
 {
     for (auto partition : this->ir_partitions)
     {
-        delete partition;
+        delete[] partition;
     }
+    for (auto partition : this->input_history)
+    {
+        delete[] partition;
+    }
+    delete[] this->output_partition_polar_split;
+    delete[] this->output_partition_polar;
+    delete[] this->output_partition_cartesian;
+    delete[] this->output_sum_cartesian;
+    delete[] this->output_sum_polar;
+    delete this->fft;
 }
 
 void FFTConvolve::set_buffer(std::string name, const BufferRef buffer)
@@ -48,7 +58,7 @@ void FFTConvolve::set_buffer(std::string name, const BufferRef buffer)
     {
         if (!fft)
         {
-            // TODO: Memory leak
+            // Freed in destructor
             fft = new FFT(nullptr, this->fft_size, this->hop_size, this->window_size, false);
         }
         this->buffer = buffer;

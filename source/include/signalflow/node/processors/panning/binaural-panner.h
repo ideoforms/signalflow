@@ -6,6 +6,7 @@
 #include "signalflow/node/fft/ifft.h"
 #include "signalflow/node/fft/processors/fft-convolve.h"
 
+#include <memory>
 #include <mysofa.h>
 
 
@@ -29,7 +30,15 @@ public:
     NodeRef elevation;
 
 private:
-    struct MYSOFA_EASY *hrtf = NULL;
+    /*--------------------------------------------------------------------------------
+     * HRTFs are shared between all BinauralPanner instances that use the same
+     * SOFA file and sample rate. The handle is closed (via mysofa_close) when the
+     * last panner referencing it is destroyed.
+     *--------------------------------------------------------------------------------*/
+    static std::shared_ptr<struct MYSOFA_EASY> load_hrtf(const std::string &sofa_path,
+                                                         float sample_rate,
+                                                         int &filter_length);
+    std::shared_ptr<struct MYSOFA_EASY> hrtf;
 
     NodeRef fft_l0, fft_r0;
     NodeRef fft_l1, fft_r1;

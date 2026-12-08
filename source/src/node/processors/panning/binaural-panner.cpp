@@ -3,10 +3,51 @@
 #include "signalflow/node/processors/panning/binaural-panner.h"
 #include "signalflow/core/graph.h"
 
+#include <map>
+#include <mutex>
+#include <utility>
+
 namespace signalflow
 {
 
 const int N = 512;
+
+std::shared_ptr<struct MYSOFA_EASY> BinauralPanner::load_hrtf(const std::string &sofa_path,
+                                                              float sample_rate,
+                                                              int &filter_length)
+{
+    /*--------------------------------------------------------------------------------
+     * Cache of open HRTFs, keyed by (path, sample rate). Entries are weak so that
+     * the cache does not itself keep HRTFs alive.
+     *--------------------------------------------------------------------------------*/
+    static std::mutex cache_mutex;
+    static std::map<std::pair<std::string, float>, std::weak_ptr<struct MYSOFA_EASY>> cache;
+
+    std::lock_guard<std::mutex> lock(cache_mutex);
+    auto key = std::make_pair(sofa_path, sample_rate);
+
+    auto it = cache.find(key);
+    if (it != cache.end())
+    {
+        if (auto existing = it->second.lock())
+        {
+            filter_length = existing->hrtf->N;
+            return existing;
+        }
+    }
+
+    int err = 0;
+    struct MYSOFA_EASY *easy = mysofa_open(sofa_path.c_str(), sample_rate, &filter_length, &err);
+    if (!easy)
+    {
+        cache.erase(key);
+        return nullptr;
+    }
+
+    std::shared_ptr<struct MYSOFA_EASY> ptr(easy, [](struct MYSOFA_EASY *e) { mysofa_close(e); });
+    cache[key] = ptr;
+    return ptr;
+}
 
 BinauralPanner::BinauralPanner(NodeRef input,
                                NodeRef azimuth,
@@ -21,9 +62,8 @@ BinauralPanner::BinauralPanner(NodeRef input,
     this->create_input("azimuth", this->azimuth);
     this->create_input("elevation", this->elevation);
 
-    int err = 0;
     int filter_length;
-    hrtf = mysofa_open(sofa_path.c_str(), this->get_graph()->get_sample_rate(), &filter_length, &err);
+    hrtf = load_hrtf(sofa_path, this->get_graph()->get_sample_rate(), filter_length);
     // hrtf = mysofa_open("MIT_KEMAR_normal_pinna.sofa", this->get_graph()->get_sample_rate(), &filter_length, &err);
 
     if (!hrtf)
@@ -69,7 +109,7 @@ void BinauralPanner::process(Buffer &out, int num_frames)
 
     float coords[] = {azimuth, elevation, 1.0};
     mysofa_s2c(coords);
-    mysofa_getfilter_float(hrtf, coords[0], coords[1], coords[2], ir_l, ir_r, &delay_l, &delay_r);
+    mysofa_getfilter_float(hrtf.get(), coords[0], coords[1], coords[2], ir_l, ir_r, &delay_l, &delay_r);
     memcpy(ir_buf_l->data[0], ir_l, sizeof(float) * N);
     memcpy(ir_buf_r->data[0], ir_r, sizeof(float) * N);
 
