@@ -2,6 +2,7 @@ import os
 import sys
 import pytest
 import sysconfig
+import importlib.util
 import numpy as np
 import scipy.signal
 
@@ -30,16 +31,19 @@ def distutils_dir_name(dir_name):
                     cache_tag=sys.implementation.cache_tag)
 
 #------------------------------------------------------------------------
-# Ensure that build dir exists and prioritise this library in sys.path
-#------------------------------------------------------------------------
-build_dir = os.path.join("build", distutils_dir_name("lib"))
-if os.path.exists(build_dir) and build_dir not in sys.path:
-    sys.path.insert(0, build_dir)
-
-#------------------------------------------------------------------------
 # Ensure that placeholder package from auxiliary isn't imported
 #------------------------------------------------------------------------
 sys.path = list(filter(lambda path: "auxiliary/libs" not in path, sys.path))
+
+#------------------------------------------------------------------------
+# If signalflow is not installed, fall back to the build dir.
+# An installed package takes priority, so that CI tests the built wheel
+# (which, on Windows, bundles its DLLs) rather than the raw build output.
+#------------------------------------------------------------------------
+build_dir = os.path.join("build", distutils_dir_name("lib"))
+if importlib.util.find_spec("signalflow") is None:
+    if os.path.exists(build_dir) and build_dir not in sys.path:
+        sys.path.insert(0, build_dir)
 
 # This import must happen after the above line
 import signalflow
